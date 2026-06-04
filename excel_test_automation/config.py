@@ -1,6 +1,7 @@
 """Configuration module for the Excel Test Automation framework."""
 
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass
@@ -13,6 +14,7 @@ class FrameworkConfig:
     api_url: str
     preference_id: str
     timeout_seconds: int = 30
+    hibiki_base_url: Optional[str] = None
 
     def validate(self) -> None:
         """Validate that all required fields are present and non-empty."""

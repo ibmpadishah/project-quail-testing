@@ -22,16 +22,34 @@ def create_workbook_for_org(
 
     Returns the path to the created workbook.
     """
+    # Validate that all required fields are non-empty
+    missing = []
+    if not org_id or not org_id.strip():
+        missing.append("org_id")
+    if not user_id or not user_id.strip():
+        missing.append("user_id")
+    if not preference_id or not preference_id.strip():
+        missing.append("preference_id")
+
+    if missing:
+        raise ValueError(
+            f"Cannot set up workbook — the following fields are empty: {', '.join(missing)}. "
+            f"Please provide values for all fields."
+        )
     if not TEMPLATE_PATH.exists():
         raise FileNotFoundError(f"Template not found: {TEMPLATE_PATH}")
 
     today = date.today().strftime("%Y-%m-%d")
     results_dir = TEMPLATE_PATH.parent / "Test Results" / org_name
     results_dir.mkdir(parents=True, exist_ok=True)
-    workbook_path = results_dir / f"{org_name} {today}.xlsx"
 
-    if workbook_path.exists():
-        raise ValueError(f"Workbook already exists: {workbook_path}")
+    # Determine version number for today's runs
+    version = 1
+    while True:
+        workbook_path = results_dir / f"{org_name} {today} v{version}.xlsx"
+        if not workbook_path.exists():
+            break
+        version += 1
 
     # Copy the template file (preserves all formatting)
     shutil.copy2(TEMPLATE_PATH, workbook_path)

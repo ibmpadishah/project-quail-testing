@@ -18,5 +18,8 @@ build/
 .idea/
 .vscode/
 
-# Test results (optional - remove this line if you want to track them)
-# Test Results/
+# Test results
+Test Results/
+
+# API response cache
+response/quail-response.json

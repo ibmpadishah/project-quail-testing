@@ -54,6 +54,7 @@ def cmd_run(args) -> None:
         api_url="https://commitment-preferences-us.apps.papt.to/v1/preferences",
         preference_id=preference_id,
         timeout_seconds=30,
+        hibiki_base_url=args.hibiki_url,
     )
 
     logger.info("Starting Quail Test Automation Framework")
@@ -103,6 +104,7 @@ def main() -> None:
     run_parser.add_argument("workbook", help="Path to the Excel workbook (.xlsx)")
     run_parser.add_argument("sheet", help="Sheet name within the workbook")
     run_parser.add_argument("--start-row", type=int, default=17, help="First data row (default: 17)")
+    run_parser.add_argument("--hibiki-url", type=str, default=None, help="Override the hibiki-server base URL (e.g. http://localhost:2020)")
 
     # --- setup command ---
     setup_parser = subparsers.add_parser("setup", help="Create a new workbook for a company")

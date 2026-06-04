@@ -24,6 +24,8 @@ QUAIL_RESPONSE_PATH = str(PROJECT_ROOT / "response" / "quail-response.json")
 QUAIL_ALL_SCRIPT_PATH = str(PROJECT_ROOT / "scripts" / "quail-testing-all.py")
 QUAIL_SCRIPT_PATH = str(PROJECT_ROOT / "scripts" / "quail-testing.py")
 
+DEFAULT_HIBIKI_BASE = "https://hibiki-server.apps.papt.to"
+
 
 @dataclass
 class TestExecutionResult:
@@ -163,7 +165,8 @@ def run_test(config: FrameworkConfig, org_id: str, user_id: str, date_range_str:
     except ValueError as e:
         return TestExecutionResult(False, None, str(e), False, "Skipped")
 
-    url = "https://hibiki-server.apps.papt.to/v1/plan/reservations/gcp/recommendations/all?viewId=0"
+    base = (config.hibiki_base_url or DEFAULT_HIBIKI_BASE).rstrip("/")
+    url = f"{base}/v1/plan/reservations/gcp/recommendations/all?viewId=0"
     success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-all")
 
     if not success:
@@ -182,7 +185,8 @@ def run_test_rcud(config: FrameworkConfig, org_id: str, user_id: str, date_range
     except ValueError as e:
         return TestExecutionResult(False, None, str(e), False, "Skipped")
 
-    url = "https://hibiki-server.apps.papt.to/v1/plan/reservations/gcp/recommendations/cud?viewId=0"
+    base = (config.hibiki_base_url or DEFAULT_HIBIKI_BASE).rstrip("/")
+    url = f"{base}/v1/plan/reservations/gcp/recommendations/cud?viewId=0"
     success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-compute-RCUD", products="compute_engine")
 
     if not success:
@@ -201,7 +205,8 @@ def run_test_scud(config: FrameworkConfig, org_id: str, user_id: str, date_range
     except ValueError as e:
         return TestExecutionResult(False, None, str(e), False, "Skipped")
 
-    url = "https://hibiki-server.apps.papt.to/v1/plan/reservations/gcp/recommendations/scud?viewId=0"
+    base = (config.hibiki_base_url or DEFAULT_HIBIKI_BASE).rstrip("/")
+    url = f"{base}/v1/plan/reservations/gcp/recommendations/scud?viewId=0"
     success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-compute-SCUD", products="compute_engine")
 
     if not success:

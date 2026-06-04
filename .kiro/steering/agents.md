@@ -10,12 +10,12 @@ When a user asks to run tests for a specific company/org:
 
 1. **Look up org details** from `Org Details.md` in the project root (referenced below).
    The user only needs to provide the **company name**. Look up the Org ID, User ID, and Preference ID from the file.
-   If the company is not listed, ask the user for:
+   If the company is not listed, **or if any of the three fields (Org ID, User ID, Preference ID) are empty/blank**, ask the user for the missing values before proceeding:
    - Org ID (X-Cldy-Org-Id header value)
    - User ID (X-Cldy-User-Id header value)
    - Preference ID
 
-   Then add the new company to `Org Details.md` for future runs.
+   After obtaining the missing values, update `Org Details.md` so they are available for future runs.
 
    #[[file:Org Details.md]]
 
@@ -23,11 +23,12 @@ When a user asks to run tests for a specific company/org:
    ```bash
    poetry run python -m excel_test_automation setup <org_name> <org_id> <user_id> <preference_id>
    ```
-   This creates `Test Results/<org_name>/<org_name> <YYYY-MM-DD>.xlsx` by copying `Quail Testing Template.xlsx`.
+   This creates `Test Results/<org_name>/<org_name> <YYYY-MM-DD> v<N>.xlsx` by copying `Quail Testing Template.xlsx`.
+   The version number auto-increments (v1, v2, v3…) for multiple runs on the same day.
 
 3. **Run the tests:**
    ```bash
-   poetry run python -m excel_test_automation run "Test Results/<org_name>/<org_name> <YYYY-MM-DD>.xlsx" <org_name>
+   poetry run python -m excel_test_automation run "Test Results/<org_name>/<org_name> <YYYY-MM-DD> v<N>.xlsx" <org_name>
    ```
    **The test run can take several minutes (3–5+ min for all 9 rows).** Use a generous timeout (e.g., 300000 ms) when executing the command. If the command still times out, find the running process PID and wait for it:
    ```bash
@@ -40,7 +41,7 @@ When a user asks to run tests for a specific company/org:
 
 4. **If tests fail partway** (e.g., network drops), retry only the failed rows:
    ```bash
-   poetry run python -m excel_test_automation run "Test Results/<org_name>/<org_name> <YYYY-MM-DD>.xlsx" <org_name> --start-row <first_failed_row>
+   poetry run python -m excel_test_automation run "Test Results/<org_name>/<org_name> <YYYY-MM-DD> v<N>.xlsx" <org_name> --start-row <first_failed_row>
    ```
 
 ## Important Notes
