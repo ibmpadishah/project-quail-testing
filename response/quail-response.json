@@ -1,0 +1,79 @@
+{
+  "result": {
+    "products": {
+      "compute_engine": {
+        "aggregates": {
+          "coveredOnDemandMonthlyCost": 0.0,
+          "totalOnDemandEquivalentCost": 0.0,
+          "monthlyTotalOnDemandCost": 50628.39078,
+          "totalCoveredCost": 0.0,
+          "uncoveredOnDemandCost": 0.0,
+          "reservationAmortizedMonthlyCost": 0.0,
+          "reservationAmortizedHourlyCost": 0.0,
+          "reservationTotalCost": 0.0,
+          "totalEstimatedSavings": 0.0,
+          "monthlyEstimatedSavings": 0.0,
+          "hourlyEstimatedSavings": 0.0,
+          "savingsRate": 0.0,
+          "daysToBreakEven": 0.0,
+          "monthsToBreakEven": 0.0,
+          "existingResourceBasedOnDemandCost": 0.0,
+          "monthlyExistingResourceBasedOnDemandCost": 46286.61127,
+          "existingResourceBasedCost": 0.0,
+          "existingSpendBasedOnDemandCost": 0.0,
+          "monthlyExistingSpendBasedOnDemandCost": 342685.45343,
+          "existingSpendBasedCost": 0.0,
+          "monthlyExistingSpendCost": 291602.81688,
+          "monthlyExistingResourceCost": 19624.61948,
+          "monthlyNonExclusiveUncoveredOnDemandCost": 48598.57313,
+          "monthlyRcudExclusiveUncoveredOnDemandCost": 0.0,
+          "monthlyScudExclusiveUncoveredOnDemandCost": 2029.81765,
+          "monthlyResourceCoveredSpendEligibleOnDemandCost": 46286.61127,
+          "monthlySpendCoveredResourceEligibleOnDemandCost": 326396.39177,
+          "intervalExistingSavings": 20153.14976,
+          "monthlyExistingSavings": 51082.63655,
+          "currentSavingsRate": 0.1162,
+          "currentCommittedSavingsRate": 0.13133,
+          "existingUsageDiscountSavings": 0.0,
+          "committedSavingsRate": 0.0,
+          "coverageRate": 0.88483,
+          "currentCoverageRate": 0.88483,
+          "utilizationRate": 0.0,
+          "commitmentHourlyODE": 0.0,
+          "coveredOnDemandCostByResource": 0.0,
+          "coveredOnDemandCostBySpend": 0.0,
+          "coveredMonthlyOnDemandCostByResource": 0.0,
+          "coveredMonthlyOnDemandCostBySpend": 0.0,
+          "currentRcudCoverage": 0.88464,
+          "currentScudCoverage": 0.88483,
+          "postRecRcudCoverage": 0.88464,
+          "postRecScudCoverage": 0.88483,
+          "existingSudCredit": 0.0,
+          "existingOnDemandSudCoveredCost": 0.0,
+          "estimatedSudCredit": 0.0,
+          "estimatedSudCreditLifetime": 0.0,
+          "estimatedOnDemandSudCoveredCost": 0.0,
+          "totalCpu": 0,
+          "totalMemory": 0,
+          "totalCommitment": 0,
+          "zero": false,
+          "totalOnDemandCost": 0.0,
+          "coveredOnDemandCost": 0.0
+        },
+        "recommended": []
+      }
+    },
+    "interval": {
+      "start": "2026-05-20T00:00:00Z",
+      "end": "2026-06-01T00:00:00Z",
+      "empty": false,
+      "unboundedStart": false,
+      "unboundedEnd": false
+    },
+    "basis": "adjusted",
+    "fullDayInterval": {
+      "start": "2026-05-20",
+      "end": "2026-05-31"
+    }
+  }
+}

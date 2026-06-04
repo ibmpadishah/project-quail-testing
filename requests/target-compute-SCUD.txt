@@ -1,0 +1,14 @@
+curl --location 'https://hibiki-server.apps.papt.to/v1/plan/reservations/gcp/recommendations/scud?viewId=0' \
+--header 'X-Cldy-Org-Id: ' \
+--header 'X-Cldy-User-Id: ' \
+--header 'Content-Type: application/json' \
+--data '{
+    "startDate": ,
+    "endDate": ,
+    "include": "associatedAccounts",
+    "basis": "adjusted",
+    "currencyCode": "USD",
+    "locale": "en-US",
+    "recType": "target",
+    "products": "compute_engine"
+}'

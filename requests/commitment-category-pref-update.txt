@@ -1,0 +1,9 @@
+curl --location --request PUT 'https://commitment-preferences-us.apps.papt.to/v1/preferences' \
+--header 'Content-Type: application/json' \
+--data '{
+    "id": ,
+    "type": "commitment-category",
+    "isDefault": false,
+    "commitmentCategory": ,
+    "commitmentFlexibility": null
+}'

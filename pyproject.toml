@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "quail-testing"
+version = "0.1.0"
+description = "Quail Test Automation Framework"
+authors = ["Shashank Balasa <shashank.balasa@ibm.com>"]
+readme = "README.md"
+packages = [{include = "excel_test_automation"}]
+
+[tool.poetry.dependencies]
+python = "^3.13"
+openpyxl = "^3.1.5"
+requests = "^2.34.2"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
