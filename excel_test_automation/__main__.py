@@ -44,7 +44,11 @@ def cmd_run(args) -> None:
     ws = wb[sheet_name]
     org_id = str(ws.cell(row=1, column=2).value).strip()
     user_id = str(ws.cell(row=3, column=2).value).strip()
-    preference_id = str(ws.cell(row=5, column=2).value).strip()
+    global_preference_id = str(ws.cell(row=5, column=2).value).strip()
+    compute_engine_pref_id = str(ws.cell(row=6, column=2).value or "").strip()
+    cloud_sql_pref_id = str(ws.cell(row=7, column=2).value or "").strip()
+    currency_code = str(ws.cell(row=8, column=2).value or "USD").strip() or "USD"
+    locale = str(ws.cell(row=9, column=2).value or "en-US").strip() or "en-US"
     wb.close()
 
     config = FrameworkConfig(
@@ -52,14 +56,23 @@ def cmd_run(args) -> None:
         sheet_name=sheet_name,
         start_row=args.start_row,
         api_url="https://commitment-preferences-us.apps.papt.to/v1/preferences",
-        preference_id=preference_id,
+        global_preference_id=global_preference_id,
         timeout_seconds=30,
         hibiki_base_url=args.hibiki_url,
+        compute_engine_pref_id=compute_engine_pref_id or None,
+        cloud_sql_pref_id=cloud_sql_pref_id or None,
+        currency_code=currency_code,
+        locale=locale,
     )
 
     logger.info("Starting Quail Test Automation Framework")
     logger.info(f"Workbook: {config.workbook_path}, Sheet: {config.sheet_name}")
-    logger.info(f"Preference ID: {preference_id}, Org: {org_id}, User: {user_id}")
+    logger.info(f"Global Preference ID: {global_preference_id}, Org: {org_id}, User: {user_id}")
+    if compute_engine_pref_id:
+        logger.info(f"Compute Engine Pref ID: {compute_engine_pref_id}")
+    if cloud_sql_pref_id:
+        logger.info(f"Cloud SQL Pref ID: {cloud_sql_pref_id}")
+    logger.info(f"Currency: {currency_code}, Locale: {locale}")
 
     try:
         results = run_all_rows(config, org_id=org_id, user_id=user_id)
@@ -86,7 +99,11 @@ def cmd_setup(args) -> None:
             org_name=args.org_name,
             org_id=args.org_id,
             user_id=args.user_id,
-            preference_id=args.preference_id,
+            global_preference_id=args.global_preference_id,
+            compute_engine_pref_id=args.compute_engine_pref_id or "",
+            cloud_sql_pref_id=args.cloud_sql_pref_id or "",
+            currency_code=args.currency_code or "USD",
+            locale=args.locale or "en-US",
         )
         logger.info(f"Created workbook: {workbook_path}")
         logger.info(f"  Org: {args.org_name}, Org ID: {args.org_id}, User ID: {args.user_id}")
@@ -103,7 +120,7 @@ def main() -> None:
     run_parser = subparsers.add_parser("run", help="Run tests for an existing workbook")
     run_parser.add_argument("workbook", help="Path to the Excel workbook (.xlsx)")
     run_parser.add_argument("sheet", help="Sheet name within the workbook")
-    run_parser.add_argument("--start-row", type=int, default=17, help="First data row (default: 17)")
+    run_parser.add_argument("--start-row", type=int, default=19, help="First data row (default: 19)")
     run_parser.add_argument("--hibiki-url", type=str, default=None, help="Override the hibiki-server base URL (e.g. http://localhost:2020)")
 
     # --- setup command ---
@@ -111,7 +128,11 @@ def main() -> None:
     setup_parser.add_argument("org_name", help="Company name (becomes the workbook and sheet name)")
     setup_parser.add_argument("org_id", help="Organization ID (X-Cldy-Org-Id header)")
     setup_parser.add_argument("user_id", help="User ID (X-Cldy-User-Id header)")
-    setup_parser.add_argument("preference_id", help="Preference ID for API calls")
+    setup_parser.add_argument("global_preference_id", help="Global Preference ID for API calls")
+    setup_parser.add_argument("--compute-engine-pref-id", dest="compute_engine_pref_id", default="", help="Preference ID for compute_engine commitment category")
+    setup_parser.add_argument("--cloud-sql-pref-id", dest="cloud_sql_pref_id", default="", help="Preference ID for cloud_sql commitment category")
+    setup_parser.add_argument("--currency-code", dest="currency_code", default="USD", help="Currency code for API requests (default: USD)")
+    setup_parser.add_argument("--locale", dest="locale", default="en-US", help="Locale for API requests (default: en-US)")
 
     args = parser.parse_args()
 

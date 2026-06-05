@@ -3,7 +3,9 @@ curl --location --request PUT 'https://commitment-preferences-us.apps.papt.to/v1
 --data '{
     "id": ,
     "type": "commitment-category",
-    "isDefault": false,
+    "isDefault": true,
+    "vendor": "gcp",
+    "service": ,
     "commitmentCategory": ,
     "commitmentFlexibility": null
 }'

@@ -13,7 +13,7 @@ poetry install
 ### 1. Create a new org sheet from the template
 
 ```bash
-poetry run python -m excel_test_automation setup <workbook> <org_name> <org_id> <user_id> <preference_id>
+poetry run python -m excel_test_automation setup <workbook> <org_name> <org_id> <user_id> <global_preference_id>
 ```
 
 Example:
@@ -54,7 +54,7 @@ The template contains 9 test scenarios with varying combinations of:
 | B1 | Org ID (X-Cldy-Org-Id header) |
 | B2 | Org Name |
 | B3 | User ID (X-Cldy-User-Id header) |
-| B5 | Preference ID |
+| B5 | Global Preference ID |
 | B17+ | Date range (e.g., "20th May - 31st May") |
 | C17+ | Target coverage (percentage) |
 | D17+ | Term preference ("1 year", "3 year", "Mix N%") |

@@ -47,10 +47,11 @@ def _parse_dates_from_cell(date_range_str: str) -> tuple[str, str]:
 def _call_api(
     url: str, org_id: str, user_id: str, start_date: str, end_date: str,
     row_number: int, label: str, products: str = "cloud_sql, compute_engine",
+    currency_code: str = "USD", locale: str = "en-US",
 ) -> tuple[bool, Optional[int], Optional[str], Optional[dict]]:
     headers = {"X-Cldy-Org-Id": org_id, "X-Cldy-User-Id": user_id, "Content-Type": "application/json"}
     payload = {"startDate": start_date, "endDate": end_date, "include": "associatedAccounts",
-               "basis": "adjusted", "currencyCode": "USD", "locale": "en-US",
+               "basis": "adjusted", "currencyCode": currency_code, "locale": locale,
                "recType": "target", "products": products}
 
     logger.info(f"Row {row_number}: Calling {label} API...")
@@ -101,9 +102,9 @@ def _write_coverage_rates_to_excel(response_data: dict, excel_path: str, sheet_n
 
     with locked_excel(excel_path) as wb:
         ws = wb[sheet_name]
-        ws[f"{col_letter}8"] = agg
-        ws[f"{col_letter}9"] = compute
-        ws[f"{col_letter}12"] = cloud
+        ws[f"{col_letter}10"] = agg
+        ws[f"{col_letter}11"] = compute
+        ws[f"{col_letter}14"] = cloud
 
 
 def _write_single_coverage_rate(response_data: dict, excel_path: str, sheet_name: str, row_number: int, start_row: int, target_row: int, json_path: str, label: str) -> None:
@@ -167,7 +168,8 @@ def run_test(config: FrameworkConfig, org_id: str, user_id: str, date_range_str:
 
     base = (config.hibiki_base_url or DEFAULT_HIBIKI_BASE).rstrip("/")
     url = f"{base}/v1/plan/reservations/gcp/recommendations/all?viewId=0"
-    success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-all")
+    success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-all",
+                                                           currency_code=config.currency_code, locale=config.locale)
 
     if not success:
         return TestExecutionResult(False, status_code, error, False, "Skipped due to API failure")
@@ -187,13 +189,14 @@ def run_test_rcud(config: FrameworkConfig, org_id: str, user_id: str, date_range
 
     base = (config.hibiki_base_url or DEFAULT_HIBIKI_BASE).rstrip("/")
     url = f"{base}/v1/plan/reservations/gcp/recommendations/cud?viewId=0"
-    success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-compute-RCUD", products="compute_engine")
+    success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-compute-RCUD", products="compute_engine",
+                                                           currency_code=config.currency_code, locale=config.locale)
 
     if not success:
         return TestExecutionResult(False, status_code, error, False, "Skipped due to API failure")
 
     _save_response(response_data)
-    _write_single_coverage_rate(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row, 10, "result.products.compute_engine.aggregates.currentCoverageRate", "RCUD")
+    _write_single_coverage_rate(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row, 12, "result.products.compute_engine.aggregates.currentCoverageRate", "RCUD")
 
     script_ok, script_err = _run_quail_script(QUAIL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"X{row_number}", row_number, "quail-testing.py (RCUD)")
     return TestExecutionResult(True, status_code, None, script_ok, script_err)
@@ -207,13 +210,14 @@ def run_test_scud(config: FrameworkConfig, org_id: str, user_id: str, date_range
 
     base = (config.hibiki_base_url or DEFAULT_HIBIKI_BASE).rstrip("/")
     url = f"{base}/v1/plan/reservations/gcp/recommendations/scud?viewId=0"
-    success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-compute-SCUD", products="compute_engine")
+    success, status_code, error, response_data = _call_api(url, org_id, user_id, start_date, end_date, row_number, "target-compute-SCUD", products="compute_engine",
+                                                           currency_code=config.currency_code, locale=config.locale)
 
     if not success:
         return TestExecutionResult(False, status_code, error, False, "Skipped due to API failure")
 
     _save_response(response_data)
-    _write_single_coverage_rate(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row, 11, "result.products.compute_engine.aggregates.currentCoverageRate", "SCUD")
+    _write_single_coverage_rate(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row, 13, "result.products.compute_engine.aggregates.currentCoverageRate", "SCUD")
 
     script_ok, script_err = _run_quail_script(QUAIL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"AG{row_number}", row_number, "quail-testing.py (SCUD)")
     return TestExecutionResult(True, status_code, None, script_ok, script_err)

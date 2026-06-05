@@ -15,11 +15,11 @@ class PreferencePayload:
 
 
 class PreferenceMapper(Protocol):
-    def map(self, cell_value: Any, preference_id: str) -> Optional[PreferencePayload]: ...
+    def map(self, cell_value: Any, global_preference_id: str) -> Optional[PreferencePayload]: ...
 
 
 class TargetCoverageMapper:
-    def map(self, cell_value: Any, preference_id: str) -> Optional[PreferencePayload]:
+    def map(self, cell_value: Any, global_preference_id: str) -> Optional[PreferencePayload]:
         if cell_value is None:
             return None
         try:
@@ -30,28 +30,28 @@ class TargetCoverageMapper:
             return None
         decimal_value = numeric_value if numeric_value <= 1 else numeric_value / 100
         return PreferencePayload(
-            payload={"id": preference_id, "type": "target-strategy", "isDefault": False,
+            payload={"id": global_preference_id, "type": "target-strategy", "isDefault": False,
                      "strategyType": "coverage", "value": decimal_value},
             preference_type="target-strategy",
         )
 
 
 class TermPreferenceMapper:
-    def map(self, cell_value: Any, preference_id: str) -> Optional[PreferencePayload]:
+    def map(self, cell_value: Any, global_preference_id: str) -> Optional[PreferencePayload]:
         if cell_value is None:
             return None
         value_str = str(cell_value).strip()
         if not value_str:
             return None
         if value_str == "1 year":
-            return self._build(preference_id, "one-year", None)
+            return self._build(global_preference_id, "one-year", None)
         elif value_str == "3 year":
-            return self._build(preference_id, "three-year", None)
+            return self._build(global_preference_id, "three-year", None)
         mix_match = re.match(r'(?i)mix\s+(\d+)%?', value_str)
         if mix_match:
             pct = int(mix_match.group(1))
             if 1 <= pct <= 100:
-                return self._build(preference_id, "mixed", round(pct / 100, 2))
+                return self._build(global_preference_id, "mixed", round(pct / 100, 2))
         return None
 
     def _build(self, pref_id: str, term: str, flex: Optional[float]) -> PreferencePayload:
@@ -62,31 +62,57 @@ class TermPreferenceMapper:
 
 
 class CommitmentCategoryMapper:
-    def map(self, cell_value: Any, preference_id: str) -> Optional[PreferencePayload]:
+    """Maps commitment category cell values to TWO preference payloads:
+    1. compute_engine service with the commitment category from the Excel cell
+    2. cloud_sql service with commitment category always 'spend'
+    """
+
+    def map_all(self, cell_value: Any, compute_engine_pref_id: str, cloud_sql_pref_id: str) -> Optional[list[PreferencePayload]]:
+        """Returns both payloads for commitment category preference updates.
+        
+        Args:
+            cell_value: The commitment category value from the Excel cell.
+            compute_engine_pref_id: Preference ID for compute_engine service.
+            cloud_sql_pref_id: Preference ID for cloud_sql service.
+        """
         if cell_value is None:
             return None
         value_str = str(cell_value).strip()
         if not value_str:
             return None
+
+        # Determine commitment category for compute_engine from cell value
         if value_str.upper() == "RCUDS":
-            return self._build(preference_id, "resource", None)
-        if value_str.upper() == "SCUDS":
-            return self._build(preference_id, "spend", None)
-        if value_str.upper() == "FCUDS":
-            return self._build(preference_id, "spend", None)
-        if "Mix" in value_str:
+            compute_cat, compute_flex = "resource", None
+        elif value_str.upper() == "SCUDS":
+            compute_cat, compute_flex = "spend", None
+        elif value_str.upper() == "FCUDS":
+            compute_cat, compute_flex = "spend", None
+        elif "Mix" in value_str:
             after_mix = value_str[value_str.index("Mix") + 3:]
             m = re.search(r'(\d+)', after_mix)
             if m:
                 pct = int(m.group(1))
                 if 1 <= pct <= 100:
-                    return self._build(preference_id, "mixed", round(pct / 100, 2))
+                    compute_cat, compute_flex = "mixed", round(pct / 100, 2)
+                else:
+                    return None
+            else:
+                return None
+        else:
             return None
-        return None
 
-    def _build(self, pref_id: str, cat: str, flex: Optional[float]) -> PreferencePayload:
+        return [
+            # 1. compute_engine with commitment category from Excel
+            self._build(compute_engine_pref_id, "compute_engine", compute_cat, compute_flex),
+            # 2. cloud_sql with commitment category always 'spend'
+            self._build(cloud_sql_pref_id, "cloud_sql", "spend", None),
+        ]
+
+    def _build(self, pref_id: str, service: str, cat: str, flex: Optional[float]) -> PreferencePayload:
         return PreferencePayload(
-            payload={"id": pref_id, "type": "commitment-category", "isDefault": False,
+            payload={"id": pref_id, "type": "commitment-category", "isDefault": True,
+                     "vendor": "gcp", "service": service,
                      "commitmentCategory": cat, "commitmentFlexibility": flex},
             preference_type="commitment-category",
         )
@@ -111,7 +137,7 @@ class UsageProfileMapper:
         "nov": 11, "november": 11, "dec": 12, "december": 12,
     }
 
-    def map(self, cell_value: Any, preference_id: str) -> Optional[PreferencePayload]:
+    def map(self, cell_value: Any, global_preference_id: str) -> Optional[PreferencePayload]:
         if cell_value is None:
             return None
         value_str = str(cell_value).strip()
@@ -123,7 +149,7 @@ class UsageProfileMapper:
             logger.warning(f"Cannot parse date range: {value_str!r}")
             return None
         return PreferencePayload(
-            payload={"id": preference_id, "type": "usage-profile", "isDefault": False,
+            payload={"id": global_preference_id, "type": "usage-profile", "isDefault": False,
                      "startDate": start_date, "endDate": end_date, "profileType": "pinned-lookback"},
             preference_type="usage-profile",
         )

@@ -25,12 +25,11 @@ def _create_default_registry() -> MapperRegistry:
     registry.register("usage-profile", UsageProfileMapper())
     registry.register("target-strategy", TargetCoverageMapper())
     registry.register("term", TermPreferenceMapper())
-    registry.register("commitment-category", CommitmentCategoryMapper())
     return registry
 
 
 def _get_cell_value_for_mapper(row: ParameterRow, preference_type: str):
-    return {"usage-profile": row.col_b, "target-strategy": row.col_c, "term": row.col_d, "commitment-category": row.col_e}.get(preference_type)
+    return {"usage-profile": row.col_b, "target-strategy": row.col_c, "term": row.col_d}.get(preference_type)
 
 
 def run(config: FrameworkConfig, registry: MapperRegistry | None = None) -> list[RowResult]:
@@ -48,12 +47,26 @@ def run(config: FrameworkConfig, registry: MapperRegistry | None = None) -> list
         row_result = RowResult(row_number=row.row_number)
         for pref_type, mapper in mappers:
             cell_value = _get_cell_value_for_mapper(row, pref_type)
-            payload_obj = mapper.map(cell_value, config.preference_id)
+            payload_obj = mapper.map(cell_value, config.global_preference_id)
             if payload_obj is None:
                 row_result.results.append(RequestResult(pref_type, False, None, "Skipped"))
                 continue
             result = execute_put(config.api_url, payload_obj.payload, config.timeout_seconds, pref_type)
             row_result.results.append(result)
+
+        # Commitment category: 2 separate requests (compute_engine + cloud_sql)
+        cc_mapper = CommitmentCategoryMapper()
+        ce_pref_id = config.compute_engine_pref_id or config.global_preference_id
+        cs_pref_id = config.cloud_sql_pref_id or config.global_preference_id
+        payloads = cc_mapper.map_all(row.col_e, ce_pref_id, cs_pref_id)
+        if payloads is None:
+            row_result.results.append(RequestResult("commitment-category", False, None, "Skipped"))
+        else:
+            for payload_obj in payloads:
+                service = payload_obj.payload.get("service", "")
+                result = execute_put(config.api_url, payload_obj.payload, config.timeout_seconds, f"commitment-category({service})")
+                row_result.results.append(result)
+
         all_results.append(row_result)
     return all_results
 
@@ -75,7 +88,7 @@ def run_full_test(config: FrameworkConfig, row_number: int, org_id: str, user_id
     logger.info(f"Row {row.row_number}: Updating test parameters...")
     for pref_type, mapper in mappers:
         cell_value = _get_cell_value_for_mapper(row, pref_type)
-        payload_obj = mapper.map(cell_value, config.preference_id)
+        payload_obj = mapper.map(cell_value, config.global_preference_id)
         if payload_obj is None:
             row_result.results.append(RequestResult(pref_type, False, None, "Skipped"))
             continue
@@ -85,6 +98,24 @@ def run_full_test(config: FrameworkConfig, row_number: int, org_id: str, user_id
             logger.info(f"Row {row.row_number}: {pref_type} updated (HTTP {result.status_code})")
         else:
             logger.error(f"Row {row.row_number}: {pref_type} failed — {result.error_message}")
+
+    # Commitment category: 2 separate requests (compute_engine + cloud_sql)
+    cc_mapper = CommitmentCategoryMapper()
+    ce_pref_id = config.compute_engine_pref_id or config.global_preference_id
+    cs_pref_id = config.cloud_sql_pref_id or config.global_preference_id
+    payloads = cc_mapper.map_all(row.col_e, ce_pref_id, cs_pref_id)
+    if payloads is None:
+        row_result.results.append(RequestResult("commitment-category", False, None, "Skipped"))
+    else:
+        for payload_obj in payloads:
+            service = payload_obj.payload.get("service", "")
+            label = f"commitment-category({service})"
+            result = execute_put(config.api_url, payload_obj.payload, config.timeout_seconds, label)
+            row_result.results.append(result)
+            if result.success:
+                logger.info(f"Row {row.row_number}: {label} updated (HTTP {result.status_code})")
+            else:
+                logger.error(f"Row {row.row_number}: {label} failed — {result.error_message}")
 
     # Step 2: target-all
     logger.info(f"Row {row.row_number}: Running target-all test...")

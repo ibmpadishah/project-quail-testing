@@ -12,9 +12,13 @@ class FrameworkConfig:
     sheet_name: str
     start_row: int
     api_url: str
-    preference_id: str
+    global_preference_id: str
     timeout_seconds: int = 30
     hibiki_base_url: Optional[str] = None
+    compute_engine_pref_id: Optional[str] = None
+    cloud_sql_pref_id: Optional[str] = None
+    currency_code: str = "USD"
+    locale: str = "en-US"
 
     def validate(self) -> None:
         """Validate that all required fields are present and non-empty."""
@@ -23,7 +27,7 @@ class FrameworkConfig:
             "sheet_name": self.sheet_name,
             "start_row": self.start_row,
             "api_url": self.api_url,
-            "preference_id": self.preference_id,
+            "global_preference_id": self.global_preference_id,
         }
 
         missing = []

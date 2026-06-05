@@ -13,7 +13,11 @@ def create_workbook_for_org(
     org_name: str,
     org_id: str,
     user_id: str,
-    preference_id: str,
+    global_preference_id: str,
+    compute_engine_pref_id: str = "",
+    cloud_sql_pref_id: str = "",
+    currency_code: str = "USD",
+    locale: str = "en-US",
 ) -> str:
     """Create a new workbook for the org by copying the template file.
 
@@ -28,8 +32,8 @@ def create_workbook_for_org(
         missing.append("org_id")
     if not user_id or not user_id.strip():
         missing.append("user_id")
-    if not preference_id or not preference_id.strip():
-        missing.append("preference_id")
+    if not global_preference_id or not global_preference_id.strip():
+        missing.append("global_preference_id")
 
     if missing:
         raise ValueError(
@@ -40,7 +44,7 @@ def create_workbook_for_org(
         raise FileNotFoundError(f"Template not found: {TEMPLATE_PATH}")
 
     today = date.today().strftime("%Y-%m-%d")
-    results_dir = TEMPLATE_PATH.parent / "Test Results" / org_name
+    results_dir = TEMPLATE_PATH.parent / "Test Results" / org_name / today
     results_dir.mkdir(parents=True, exist_ok=True)
 
     # Determine version number for today's runs
@@ -63,7 +67,11 @@ def create_workbook_for_org(
     ws["B1"] = org_id
     ws["B2"] = org_name
     ws["B3"] = user_id
-    ws["B5"] = preference_id
+    ws["B5"] = global_preference_id
+    ws["B6"] = compute_engine_pref_id
+    ws["B7"] = cloud_sql_pref_id
+    ws["B8"] = currency_code
+    ws["B9"] = locale
 
     wb.save(workbook_path)
     wb.close()
