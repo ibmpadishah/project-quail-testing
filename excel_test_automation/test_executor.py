@@ -2,7 +2,6 @@
 
 import json
 import logging
-import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,7 +19,6 @@ logger = logging.getLogger(__name__)
 
 # Paths relative to this project
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-QUAIL_RESPONSE_PATH = str(PROJECT_ROOT / "response" / "quail-response.json")
 QUAIL_ALL_SCRIPT_PATH = str(PROJECT_ROOT / "scripts" / "quail-testing-all.py")
 QUAIL_SCRIPT_PATH = str(PROJECT_ROOT / "scripts" / "quail-testing.py")
 
@@ -71,10 +69,7 @@ def _call_api(
     return (True, response.status_code, None, response.json())
 
 
-def _save_response(response_data: dict) -> None:
-    os.makedirs(os.path.dirname(QUAIL_RESPONSE_PATH), exist_ok=True)
-    with open(QUAIL_RESPONSE_PATH, "w", encoding="utf-8") as f:
-        json.dump(response_data, f, indent=2, ensure_ascii=False)
+
 
 
 def _get_nested(data: dict, path: str):
@@ -123,10 +118,14 @@ def _write_single_coverage_rate(response_data: dict, excel_path: str, sheet_name
         ws[cell_ref] = value
 
 
-def _run_quail_script(script_path: str, excel_path: str, sheet_name: str, start_cell: str, row_number: int, label: str) -> tuple[bool, Optional[str]]:
+def _run_quail_script(script_path: str, excel_path: str, sheet_name: str, start_cell: str, row_number: int, label: str, response_data: dict) -> tuple[bool, Optional[str]]:
+    """Run a quail script, feeding the API response JSON via stdin instead of a shared file."""
     wrapper_code = f'''
-import sys, re
+import sys, re, json
 sys.path.insert(0, "{PROJECT_ROOT}")
+
+# Read the response JSON directly from stdin (no shared file)
+_response_json = sys.stdin.read()
 
 script_path = "{script_path}"
 with open(script_path, "r") as f:
@@ -135,7 +134,25 @@ with open(script_path, "r") as f:
 script_content = re.sub(r'EXCEL_FILE_PATH = ".*?"', 'EXCEL_FILE_PATH = "{excel_path}"', script_content)
 script_content = re.sub(r'START_CELL = ".*?"', 'START_CELL = "{start_cell}"', script_content)
 script_content = re.sub(r'SHEET_NAME:.*?=.*?".*?"', 'SHEET_NAME: Optional[str] = "{sheet_name}"', script_content)
-script_content = re.sub(r'JSON_FILE_PATH = ".*?"', 'JSON_FILE_PATH = "{QUAIL_RESPONSE_PATH}"', script_content)
+
+# Replace validate_paths to skip JSON file existence check
+script_content = re.sub(
+    r'def validate_paths\\(json_path.*?\\n(?:.*?\\n)*?(?=\\ndef |\\n#)',
+    'def validate_paths(json_path, excel_path):\\n'
+    '    import os\\n'
+    '    if not os.path.exists(excel_path):\\n'
+    '        raise FileNotFoundError(f"Excel file not found: {{excel_path}}")\\n'
+    '    if not excel_path.lower().endswith(".xlsx"):\\n'
+    '        raise ValueError("Only .xlsx workbooks are supported.")\\n\\n',
+    script_content,
+)
+
+# Replace the file-reading block in main() to use the JSON from stdin
+script_content = re.sub(
+    r'with open\\(JSON_FILE_PATH.*?\\n\\s+data = json\\.load\\(f\\)',
+    'data = json.loads(_response_json)',
+    script_content,
+)
 
 exec(compile(script_content, script_path, "exec"))
 '''
@@ -143,8 +160,10 @@ exec(compile(script_content, script_path, "exec"))
     logger.info(f"Row {row_number}: Running {label} (START_CELL={start_cell})")
 
     try:
+        json_input = json.dumps(response_data, ensure_ascii=False)
         result = subprocess.run(["python", "-c", wrapper_code], cwd=str(PROJECT_ROOT),
-                                capture_output=True, text=True, timeout=120)
+                                capture_output=True, text=True, timeout=120,
+                                input=json_input)
         if result.returncode == 0:
             logger.info(f"Row {row_number}: {label} completed successfully")
             if result.stdout.strip():
@@ -174,10 +193,9 @@ def run_test(config: FrameworkConfig, org_id: str, user_id: str, date_range_str:
     if not success:
         return TestExecutionResult(False, status_code, error, False, "Skipped due to API failure")
 
-    _save_response(response_data)
     _write_coverage_rates_to_excel(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row)
 
-    script_ok, script_err = _run_quail_script(QUAIL_ALL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"F{row_number}", row_number, "quail-testing-all.py")
+    script_ok, script_err = _run_quail_script(QUAIL_ALL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"F{row_number}", row_number, "quail-testing-all.py", response_data)
     return TestExecutionResult(True, status_code, None, script_ok, script_err)
 
 
@@ -195,10 +213,9 @@ def run_test_rcud(config: FrameworkConfig, org_id: str, user_id: str, date_range
     if not success:
         return TestExecutionResult(False, status_code, error, False, "Skipped due to API failure")
 
-    _save_response(response_data)
     _write_single_coverage_rate(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row, 12, "result.products.compute_engine.aggregates.currentCoverageRate", "RCUD")
 
-    script_ok, script_err = _run_quail_script(QUAIL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"X{row_number}", row_number, "quail-testing.py (RCUD)")
+    script_ok, script_err = _run_quail_script(QUAIL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"X{row_number}", row_number, "quail-testing.py (RCUD)", response_data)
     return TestExecutionResult(True, status_code, None, script_ok, script_err)
 
 
@@ -216,8 +233,7 @@ def run_test_scud(config: FrameworkConfig, org_id: str, user_id: str, date_range
     if not success:
         return TestExecutionResult(False, status_code, error, False, "Skipped due to API failure")
 
-    _save_response(response_data)
     _write_single_coverage_rate(response_data, config.workbook_path, config.sheet_name, row_number, config.start_row, 13, "result.products.compute_engine.aggregates.currentCoverageRate", "SCUD")
 
-    script_ok, script_err = _run_quail_script(QUAIL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"AG{row_number}", row_number, "quail-testing.py (SCUD)")
+    script_ok, script_err = _run_quail_script(QUAIL_SCRIPT_PATH, config.workbook_path, config.sheet_name, f"AG{row_number}", row_number, "quail-testing.py (SCUD)", response_data)
     return TestExecutionResult(True, status_code, None, script_ok, script_err)

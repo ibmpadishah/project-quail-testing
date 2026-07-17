@@ -15,6 +15,15 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(na
 logger = logging.getLogger(__name__)
 
 
+def _write_environment(workbook_path: str, sheet_name: str, environment: str) -> None:
+    """Write the hibiki environment (Local/Production) to cell B4."""
+    wb = load_workbook(workbook_path)
+    ws = wb[sheet_name]
+    ws["B4"] = environment
+    wb.save(workbook_path)
+    wb.close()
+
+
 def _cleanup_backups(workbook_path: str) -> None:
     """Delete backup folder and lock file created during the test run."""
     import shutil
@@ -65,8 +74,13 @@ def cmd_run(args) -> None:
         locale=locale,
     )
 
+    # Determine and record the hibiki environment
+    environment = "Local" if args.hibiki_url and "localhost" in args.hibiki_url else "Production"
+    _write_environment(workbook_path, sheet_name, environment)
+
     logger.info("Starting Quail Test Automation Framework")
     logger.info(f"Workbook: {config.workbook_path}, Sheet: {config.sheet_name}")
+    logger.info(f"Environment: {environment}")
     logger.info(f"Global Preference ID: {global_preference_id}, Org: {org_id}, User: {user_id}")
     if compute_engine_pref_id:
         logger.info(f"Compute Engine Pref ID: {compute_engine_pref_id}")
